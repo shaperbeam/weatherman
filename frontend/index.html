@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WeatherMan | Live Weather & AI Predictions</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <link rel="stylesheet" href="/static/css/styles.css?v=8">
+</head>
+<body>
+
+  <!-- Minimal Header with Clean Page Navigation -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon">
+          <i class="fa-solid fa-cloud-sun"></i>
+        </div>
+        <span class="brand-title">Weather<span class="accent">Man</span></span>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="page-nav">
+        <button class="page-btn active" data-page="view-main">
+          <i class="fa-solid fa-house"></i> Main Dashboard
+        </button>
+        <button class="page-btn" data-page="view-dataset">
+          <i class="fa-solid fa-database"></i> Dataset & Graphs
+        </button>
+        <button class="page-btn" data-page="view-how-it-works">
+          <i class="fa-solid fa-circle-info"></i> How It Works
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ====================================================================
+       PAGE 1: MAIN DASHBOARD (FULL-WIDTH INDIA LIVE WEATHER & WIND MAP)
+       ==================================================================== -->
+  <main id="view-main" class="main-content page-view active">
+    
+    <div class="dashboard-layout">
+
+      <!-- Full-Width India Live Weather & Wind Map -->
+      <div class="dashboard-main">
+
+        <!-- Interactive Map Hero Card -->
+        <section class="card map-card">
+          <div class="card-header-clean">
+            <div class="map-title-wrap">
+              <span class="card-title"><i class="fa-solid fa-wind text-blue"></i> India Live Weather &amp; Wind Map</span>
+            </div>
+            <div class="windy-controls-bar">
+              <div class="pill-group" id="windyModeFilter">
+                <button type="button" class="pill active" data-windy-mode="temp_wind">Temp + Wind</button>
+                <button type="button" class="pill" data-windy-mode="wind_only">Wind Only</button>
+                <button type="button" class="pill" data-windy-mode="fisherman"><i class="fa-solid fa-anchor"></i> Fisherman Sea</button>
+                <button type="button" class="pill" data-windy-mode="clean">Clean Map</button>
+              </div>
+              <select id="gradientStyleSelect" class="pill" style="padding: 0.35rem 0.65rem; font-size: 0.78rem; cursor: pointer;" title="Change Temperature Gradient Style">
+                <option value="viridis" selected>Style: Viridis</option>
+                <option value="classic">Style: Classic</option>
+                <option value="aurora">Style: Aurora</option>
+                <option value="thermal_ir">Style: Thermal IR</option>
+              </select>
+              <button type="button" id="btnMapWorld" class="btn-map-reset" title="Reset map view to India">
+                <i class="fa-solid fa-location-crosshairs"></i> India View
+              </button>
+            </div>
+          </div>
+          <div class="windy-map-wrapper">
+            <div id="weatherMap" class="weather-map-container" style="height: 600px;"></div>
+            <div id="windyCursorHud" class="windy-cursor-hud">Move cursor over India to read live Temp &amp; Wind</div>
+            <div class="windy-temp-legend">
+              <span>10°C</span>
+              <div id="windyLegendBar" class="windy-legend-bar"></div>
+              <span>35°C+</span>
+            </div>
+          </div>
+          <div id="windyFishermanStrip" class="windy-fisherman-strip" style="display: none;"></div>
+        </section>
+
+        <!-- Clean Small-Fisherman Safety & Best Fishing Zones Card -->
+        <section class="card fisherman-zones-card">
+          <div class="card-header-clean" style="flex-wrap: wrap; gap: 0.75rem;">
+            <div>
+              <span class="card-title"><i class="fa-solid fa-fish text-blue"></i> Small Fisherman Safety &amp; Best Fishing Zones (Satellite Thermal)</span>
+              <p class="card-subtext">SeaLegs-style GO / CAUTION / AVOID by boat size + 12h TripCast &amp; Satellite Sea Surface Temp — click any zone.</p>
+            </div>
+            <div class="pill-group" id="vesselTypeFilter">
+              <button type="button" class="pill active" data-vessel="small_boat">Small Boat</button>
+              <button type="button" class="pill" data-vessel="medium_boat">Medium Boat</button>
+              <button type="button" class="pill" data-vessel="trawler">Trawler</button>
+            </div>
+          </div>
+          <div id="fishermanZonesGrid" class="fisherman-zones-grid">
+            <div class="fz-sub">Loading live satellite thermal &amp; sea safety zones...</div>
+          </div>
+        </section>
+
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- ====================================================================
+       PAGE 2: DATASET EXPLORER & HISTORICAL CLIMATE GRAPHS
+       ==================================================================== -->
+  <main id="view-dataset" class="main-content page-view">
+
+    <!-- TOP: Simple AI Weather Prediction Card -->
+    <section class="card ds-ai-predict-card">
+      <div class="card-header-clean" style="flex-wrap: wrap; gap: 0.75rem;">
+        <div>
+          <span class="card-title"><i class="fa-solid fa-chart-line text-blue"></i> Prediction</span>
+          <p class="card-subtext">Pick a city and any date to run WeatherMan's Gradient Boosting AI model</p>
+        </div>
+        <div class="ds-ai-controls" style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+          <select id="dsAiCitySelect" class="marine-select" style="min-width: 150px;">
+            <option value="delhi" selected>Delhi, India</option>
+            <option value="london">London, UK</option>
+            <option value="new_york">New York, USA</option>
+            <option value="tokyo">Tokyo, Japan</option>
+          </select>
+          <input type="date" id="dsAiDateInput" class="side-date-input" style="padding: 0.45rem 0.65rem; border: 1px solid var(--border-light); border-radius: var(--radius-sm);">
+          <button type="button" id="btnDsAi2024" class="pill" title="Test a real 2024 date to compare Predicted vs Actual">Jul 14, 2024</button>
+          <button type="button" id="btnDsAiPredict" class="btn-marine-refresh">
+            <i class="fa-solid fa-chart-simple"></i> Predict
+          </button>
+        </div>
+      </div>
+
+      <div id="dsAiResultRow" class="ds-ai-result-row" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.85rem; margin-top: 0.85rem;">
+        <div class="fz-card">
+          <span class="kpi-label">Condition</span>
+          <strong id="dsAiCond" style="font-size: 1rem;">--</strong>
+        </div>
+        <div class="fz-card">
+          <span class="kpi-label">Predicted Max / Min</span>
+          <strong id="dsAiTemp" style="font-size: 1.1rem; font-family: var(--font-mono);">--° / --°</strong>
+        </div>
+        <div class="fz-card">
+          <span class="kpi-label">Rainfall</span>
+          <strong id="dsAiRain" style="font-size: 1.1rem; font-family: var(--font-mono);">-- mm</strong>
+        </div>
+        <div class="fz-card">
+          <span class="kpi-label">Wind Speed</span>
+          <strong id="dsAiWind" style="font-size: 1.1rem; font-family: var(--font-mono);">-- km/h</strong>
+        </div>
+      </div>
+
+      <!-- Predicted vs Actual Temperature Comparison Bar -->
+      <div id="dsAiCompareBox" class="gt-audit-card" style="margin-top: 0.9rem;">
+        <div class="gt-audit-header">
+          <span><i class="fa-solid fa-scale-balanced"></i> Predicted vs Actual Temperature Comparison</span>
+          <span id="dsAiCompareStatus">Historical Ground Truth Check</span>
+        </div>
+        <div class="gt-columns">
+          <div>
+            <span class="gt-lbl">AI Predicted Temp</span>
+            <span class="gt-val" id="dsAiPredMax">--°C</span>
+          </div>
+          <div>
+            <span class="gt-lbl">Actual Recorded Temp</span>
+            <span class="gt-val" id="dsAiActMax">--°C</span>
+          </div>
+          <div>
+            <span class="gt-lbl">Difference (Error)</span>
+            <span class="gt-val delta" id="dsAiDelta">--</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Comparison Chart Card (Actual vs AI Predicted 2024) -->
+    <section class="card main-chart-card">
+      <div class="card-header-clean">
+        <span class="card-title">Actual vs AI Predicted (2024 Historical Test)</span>
+
+        <!-- Filter Controls -->
+        <div class="controls-clean">
+          <div class="pill-group" id="variableFilter">
+            <button class="pill active" data-var="temp_max">Max Temp</button>
+            <button class="pill" data-var="temp_min">Min Temp</button>
+            <button class="pill" data-var="precip">Rainfall</button>
+          </div>
+
+          <div class="pill-group" id="seasonFilter">
+            <button class="pill active" data-season="all">All Year</button>
+            <button class="pill" data-season="q1">Winter</button>
+            <button class="pill" data-season="q2">Spring</button>
+            <button class="pill" data-season="q3">Summer</button>
+            <button class="pill" data-season="q4">Autumn</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Canvas -->
+      <div class="chart-container">
+        <canvas id="comparisonChart"></canvas>
+      </div>
+
+      <!-- Minimal Legend -->
+      <div class="legend-clean">
+        <div class="legend-entry">
+          <span class="dot actual"></span>
+          <span>Actual Recorded Ground Truth</span>
+        </div>
+        <div class="legend-entry">
+          <span class="dot predicted"></span>
+          <span>AI Model Prediction</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Dataset Summary Metrics -->
+    <section class="metrics-row dataset-metrics">
+      <div class="metric-card">
+        <span class="metric-label">Total Observations</span>
+        <div class="metric-value-wrap">
+          <span class="metric-value" id="dsTotalDays">3,653</span>
+          <span class="metric-badge success">10 Years</span>
+        </div>
+        <span class="metric-sub" id="dsDateRange">2015-01-01 to 2024-12-31</span>
+      </div>
+
+      <div class="metric-card">
+        <span class="metric-label">Climate Extremes</span>
+        <div class="metric-value-wrap">
+          <span class="metric-value" id="dsExtremes">40.2° / -4.8°</span>
+        </div>
+        <span class="metric-sub">Record High & Low Temperatures</span>
+      </div>
+
+      <div class="metric-card">
+        <span class="metric-label">Annual Precipitation</span>
+        <div class="metric-value-wrap">
+          <span class="metric-value" id="dsAnnualRain">612 mm</span>
+          <span class="metric-badge highlight">ERA5 Verified</span>
+        </div>
+        <span class="metric-sub">10-Year Average Rainfall</span>
+      </div>
+    </section>
+
+    <!-- Two Climate Graphs Side-by-Side -->
+    <section class="graphs-grid">
+      <div class="card">
+        <div class="card-header-clean">
+          <span class="card-title">10-Year Historical Climate Trend (2015–2024)</span>
+        </div>
+        <div class="chart-container-half">
+          <canvas id="tenYearChart"></canvas>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header-clean">
+          <span class="card-title">12-Month Seasonal Climate & Rainfall</span>
+        </div>
+        <div class="chart-container-half">
+          <canvas id="monthlyClimateChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Historical Data Table -->
+    <section class="card data-table-card">
+      <div class="card-header-clean">
+        <div>
+          <span class="card-title">Raw Historical Observations</span>
+          <p class="card-subtext">European Centre for Medium-Range Weather Forecasts (ECMWF ERA5)</p>
+        </div>
+        <div class="table-actions">
+          <a id="btnDownloadCsv" href="/api/download-dataset-csv?city=london" class="btn-download" download>
+            <i class="fa-solid fa-download"></i> Download CSV
+          </a>
+        </div>
+      </div>
+
+      <div class="table-responsive">
+        <table class="clean-data-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Max Temp (°C)</th>
+              <th>Min Temp (°C)</th>
+              <th>Mean Temp (°C)</th>
+              <th>Rainfall (mm)</th>
+              <th>Wind Speed (km/h)</th>
+            </tr>
+          </thead>
+          <tbody id="dataTableBody">
+            <!-- Dynamically populated rows -->
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Clean Pagination Controls -->
+      <div class="pagination-bar">
+        <span id="pageInfo" class="page-info">Showing records 1–25</span>
+        <div class="pagination-btns">
+          <button id="btnPrevPage" class="pill" disabled><i class="fa-solid fa-chevron-left"></i> Previous</button>
+          <button id="btnNextPage" class="pill">Next <i class="fa-solid fa-chevron-right"></i></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- AI Backtest Accuracy KPIs (Moved below dataset) -->
+    <section class="metrics-row">
+      <div class="metric-card">
+        <span class="metric-label">Model Accuracy (R² Score)</span>
+        <div class="metric-value-wrap">
+          <span class="metric-value" id="valR2">0.927</span>
+          <span class="metric-badge success" id="tagR2">High Skill</span>
+        </div>
+        <span class="metric-sub" id="baseR2">vs Persistence Baseline</span>
+      </div>
+
+      <div class="metric-card">
+        <span class="metric-label">Average Error (MAE)</span>
+        <div class="metric-value-wrap">
+          <span class="metric-value" id="valMAE">1.51°C</span>
+          <span class="metric-badge highlight" id="tagMAE">vs Baseline</span>
+        </div>
+        <span class="metric-sub">Average daily temperature deviation</span>
+      </div>
+
+      <div class="metric-card">
+        <span class="metric-label">Predictions within ±2.0°C</span>
+        <div class="metric-value-wrap">
+          <span class="metric-value" id="valTol">73.5%</span>
+          <span class="metric-badge info">Ground Truth Band</span>
+        </div>
+        <span class="metric-sub">Within ±3.0°C: <strong id="valTol3">88.0%</strong> of days</span>
+      </div>
+    </section>
+
+    <!-- Fisherman Sea & Satellite Thermal Data (Clean Table + 5-Day Outlook) -->
+    <section class="card data-table-card">
+      <div class="card-header-clean" style="flex-wrap: wrap; gap: 0.75rem;">
+        <div>
+          <span class="card-title"><i class="fa-solid fa-anchor text-blue"></i> Fisherman Sea &amp; Satellite Thermal Data</span>
+          <p class="card-subtext">Live Ocean Waves, Satellite Sea Surface Temp (SST), Temp Breaks &amp; WeatherMan AI Tomorrow Forecast</p>
+        </div>
+        <div class="pill-group" id="dsVesselFilter">
+          <button type="button" class="pill active" data-ds-vessel="small_boat">Small Boat</button>
+          <button type="button" class="pill" data-ds-vessel="medium_boat">Medium Boat</button>
+          <button type="button" class="pill" data-ds-vessel="trawler">Trawler</button>
+        </div>
+      </div>
+
+      <div class="table-responsive">
+        <table class="clean-data-table">
+          <thead>
+            <tr>
+              <th>Coastal Zone</th>
+              <th>Safety</th>
+              <th>Waves</th>
+              <th>Satellite SST</th>
+              <th>Temp Break</th>
+              <th>Fish Score</th>
+              <th>WeatherMan AI (Tomorrow)</th>
+            </tr>
+          </thead>
+          <tbody id="dsFishermanTableBody">
+            <tr><td colspan="7" style="text-align:center;color:var(--text-muted);">Loading live marine &amp; satellite data...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card-header-clean" style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border-light); flex-wrap: wrap; gap: 0.75rem;">
+        <span class="card-title" style="font-size: 0.92rem;"><i class="fa-solid fa-calendar-week text-blue"></i> 5-Day Harbor Sea Outlook</span>
+        <select id="dsPortSelect" class="marine-select" style="min-width: 220px;">
+          <option value="mangaluru" selected>Mangaluru Coast (Arabian Sea)</option>
+          <option value="kochi">Kochi Offshore (Arabian Sea)</option>
+          <option value="goa">Goa / Panaji Coast (Arabian Sea)</option>
+          <option value="mumbai">Mumbai Offshore (Arabian Sea)</option>
+          <option value="chennai">Chennai Coast (Bay of Bengal)</option>
+          <option value="visakhapatnam">Visakhapatnam Coast (Bay of Bengal)</option>
+        </select>
+      </div>
+      <div class="marine-outlook-grid" id="dsMarineOutlookGrid"></div>
+    </section>
+
+  </main>
+
+  <!-- ====================================================================
+       PAGE 3: HOW IT WORKS (SIMPLE GUIDE FOR WEATHERMAN AI & FISHERMAN)
+       ==================================================================== -->
+  <main id="view-how-it-works" class="main-content page-view">
+
+    <!-- Part 1: How WeatherMan AI Works -->
+    <section class="card">
+      <div class="card-header-clean">
+        <div>
+          <span class="card-title"><i class="fa-solid fa-brain text-blue"></i> Part 1: How WeatherMan AI Predicts Weather</span>
+          <p class="card-subtext">How 10 years of real weather records turn into daily forecasts in 4 simple steps.</p>
+        </div>
+        <span class="metric-badge success">Simple Guide</span>
+      </div>
+
+      <div class="fisherman-zones-grid" style="margin-top: 1rem;">
+        <div class="fz-card">
+          <div class="fz-top">
+            <span class="fz-name">1. Collect 10 Years of Data</span>
+            <span class="fz-pill green">2015–2024</span>
+          </div>
+          <div class="fz-sub" style="color: var(--text-secondary); line-height: 1.55;">
+            Downloads daily temperature, rainfall, and wind records from <strong>ECMWF ERA5</strong> via Open-Meteo, fills any rare gaps, and saves them as local CSV files.
+          </div>
+        </div>
+
+        <div class="fz-card">
+          <div class="fz-top">
+            <span class="fz-name">2. Create Helpful Clues</span>
+            <span class="fz-pill green">Trends</span>
+          </div>
+          <div class="fz-sub" style="color: var(--text-secondary); line-height: 1.55;">
+            Adds the <strong>season</strong> (time of year), <strong>recent days' weather</strong> (1–7 days ago), and <strong>weekly averages</strong> so the AI can spot warming or rainy trends.
+          </div>
+        </div>
+
+        <div class="fz-card">
+          <div class="fz-top">
+            <span class="fz-name">3. 150 Trees Learn Together</span>
+            <span class="fz-pill green">AI Model</span>
+          </div>
+          <div class="fz-sub" style="color: var(--text-secondary); line-height: 1.55;">
+            Trains <strong>Gradient Boosting</strong> models (150 small decision trees where each tree fixes the previous tree's mistakes) on <strong>2015–2023</strong> data, then saves them as <code>.joblib</code> files.
+          </div>
+        </div>
+
+        <div class="fz-card">
+          <div class="fz-top">
+            <span class="fz-name">4. Tested on Real 2024 Weather</span>
+            <span class="fz-pill green">Verified</span>
+          </div>
+          <div class="fz-sub" style="color: var(--text-secondary); line-height: 1.55;">
+            Tested on all <strong>366 unseen days of 2024</strong> (achieving <strong>R² = 0.93</strong> and <strong>1.51°C</strong> avg error in Delhi) so you can compare Predicted vs. Actual yourself.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Part 2: How Fisherman Sea Safety & Best Fishing Zones Work -->
+    <section class="card">
+      <div class="card-header-clean">
+        <div>
+          <span class="card-title"><i class="fa-solid fa-anchor text-blue"></i> Part 2: How Fisherman Sea Safety &amp; Fishing Zones Work</span>
+          <p class="card-subtext">Combining live ocean buoys/models, NASA satellites, and WeatherMan AI to protect small boats and save fuel.</p>
+        </div>
+        <span class="metric-badge highlight">Sea &amp; Satellite</span>
+      </div>
+
+      <div class="fisherman-zones-grid" style="margin-top: 1rem;">
+        <div class="fz-card">
+          <div class="fz-top">
+            <span class="fz-name">1. Live Waves &amp; NASA Satellites</span>
+            <span class="fz-pill green">Live Sea</span>
+          </div>
+          <div class="fz-sub" style="color: var(--text-secondary); line-height: 1.55;">
+            Fetches live <strong>wave height, swell, wind gusts, and ocean currents</strong> from Open-Meteo Marine, plus <strong>NASA GIBS</strong> Satellite Sea Surface Temperature tiles on the map.
+          </div>
+        </div>
+
+        <div class="fz-card">
+          <div class="fz-top">
+            <span class="fz-name">2. Find Temperature Breaks (Δ°C)</span>
+            <span class="fz-pill green">Fish Zones</span>
+          </div>
+          <div class="fz-sub" style="color: var(--text-secondary); line-height: 1.55;">
+            Compares water temperature near the coast with water ~55 km offshore. Where <strong>warm &amp; cool currents meet</strong>, plankton and fish gather — marked as shaded green/blue zones on the map.
+          </div>
+        </div>
+
+        <div class="fz-card">
+          <div class="fz-top">
+            <span class="fz-name">3. Boat-Size Safety &amp; 12h TripCast</span>
+            <span class="fz-pill amber">Safety</span>
+          </div>
+          <div class="fz-sub" style="color: var(--text-secondary); line-height: 1.55;">
+            Checks waves, wind gusts, and choppy short-period swells against your boat size (<strong>Small Boat, Medium Boat, Trawler</strong>) to give clear <strong>GO / CAUTION / AVOID</strong> alerts + a 12-hour return forecast.
+          </div>
+        </div>
+
+        <div class="fz-card">
+          <div class="fz-top">
+            <span class="fz-name">4. Uses WeatherMan AI for Tomorrow</span>
+            <span class="fz-pill green">AI + Sea</span>
+          </div>
+          <div class="fz-sub" style="color: var(--text-secondary); line-height: 1.55;">
+            Feeds the last 10 days of coastal weather into your saved <strong>WeatherMan Gradient Boosting (<code>.joblib</code>)</strong> model to predict tomorrow's sea wind &amp; temperature for every fishing harbor.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Simple Data Sources Summary -->
+    <section class="card">
+      <div class="card-header-clean">
+        <span class="card-title"><i class="fa-solid fa-database text-blue"></i> Free &amp; Open Data Sources Used (Zero Paid APIs)</span>
+      </div>
+      <div class="fisherman-zones-grid" style="margin-top: 0.75rem;">
+        <div class="fz-card">
+          <span class="fz-name">ECMWF ERA5 &amp; Open-Meteo</span>
+          <span class="fz-sub">10-year historical weather (2015–2024) + live land &amp; marine wave/current forecasts.</span>
+        </div>
+        <div class="fz-card">
+          <span class="fz-name">NASA GIBS Satellite Imagery</span>
+          <span class="fz-sub">Live GHRSST Sea Surface Temperature &amp; MODIS cloud overlays on the Fisherman Sea map.</span>
+        </div>
+        <div class="fz-card">
+          <span class="fz-name">OpenStreetMap &amp; OpenSeaMap</span>
+          <span class="fz-sub">Free dark-mode map tiles and coastal nautical seamark symbols with no API keys.</span>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Clean Footer with Clickable Attributions -->
+  <footer class="app-footer">
+    <span>
+      WeatherMan &bull; Built with Python, Scikit-Learn & FastAPI &bull; Data from 
+      <a href="https://www.ecmwf.int/en/forecasts/dataset/ecmwf-reanalysis-v5" target="_blank" rel="noopener noreferrer">ECMWF ERA5</a> 
+      via 
+      <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a>
+    </span>
+  </footer>
+
+  <!-- Scripts -->
+  <script src="/static/js/api.js?v=4"></script>
+  <script src="/static/js/charts.js?v=4"></script>
+  <script src="/static/js/windyMap.js?v=9"></script>
+  <script src="/static/js/app.js?v=6"></script>
+</body>
+</html>
